@@ -23,7 +23,10 @@ export function AccountNav() {
   return (
     <nav className="flex flex-wrap gap-2">
       {links.map((link) => {
-        const active = pathname === link.href;
+        const active =
+          link.href === "/hesap"
+            ? pathname === "/hesap"
+            : pathname === link.href || pathname.startsWith(`${link.href}/`);
         return (
           <Link
             key={link.href}

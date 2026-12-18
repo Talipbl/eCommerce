@@ -1,7 +1,11 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
-import type { StoreVariantDto } from "@/lib/api/types";
+import { useAuth } from "@/components/auth/AuthProvider";
+import { FormError } from "@/components/forms/FormError";
+import type { ApiProblem, StoreVariantDto } from "@/lib/api/types";
+import { addCartItem } from "@/lib/cart";
 import { formatPrice } from "@/lib/format";
 
 function variantLabel(variant: StoreVariantDto): string {
@@ -18,8 +22,13 @@ export function ProductPurchasePanel({
 }: {
   variants: StoreVariantDto[];
 }) {
+  const router = useRouter();
+  const { isAuthenticated, bootstrapped } = useAuth();
   const firstAvailable = variants.find((variant) => variant.inStock) ?? variants[0];
   const [selectedId, setSelectedId] = useState(firstAvailable?.id ?? 0);
+  const [problem, setProblem] = useState<ApiProblem | null>(null);
+  const [pending, setPending] = useState(false);
+  const [added, setAdded] = useState(false);
   const selected = useMemo(
     () => variants.find((variant) => variant.id === selectedId) ?? firstAvailable,
     [firstAvailable, selectedId, variants],
@@ -29,6 +38,30 @@ export function ProductPurchasePanel({
     return (
       <p className="text-sm text-neutral-600">Bu ürün şu anda satışta değil.</p>
     );
+  }
+
+  async function handleAdd() {
+    if (!selected?.inStock) {
+      return;
+    }
+    if (!bootstrapped) {
+      return;
+    }
+    if (!isAuthenticated) {
+      router.push(`/giris?next=${encodeURIComponent(window.location.pathname)}`);
+      return;
+    }
+
+    setPending(true);
+    setProblem(null);
+    setAdded(false);
+    const result = await addCartItem(selected.id, 1);
+    setPending(false);
+    if (!result.ok) {
+      setProblem(result.problem);
+      return;
+    }
+    setAdded(true);
   }
 
   return (
@@ -76,12 +109,22 @@ export function ProductPurchasePanel({
         {selected.inStock ? "Stokta" : "Bu seçenek tükendi"}
       </p>
 
+      <FormError problem={problem} />
+      {added ? (
+        <p className="text-sm text-green-800">Ürün sepete eklendi.</p>
+      ) : null}
+
       <button
         type="button"
-        disabled={!selected.inStock}
+        disabled={!selected.inStock || pending}
+        onClick={() => void handleAdd()}
         className="w-full rounded-lg bg-neutral-900 px-4 py-2.5 text-sm font-medium text-white enabled:hover:bg-neutral-700 disabled:cursor-not-allowed disabled:bg-neutral-400"
       >
-        {selected.inStock ? "Sepete ekle" : "Stokta yok"}
+        {!selected.inStock
+          ? "Stokta yok"
+          : pending
+            ? "Ekleniyor..."
+            : "Sepete ekle"}
       </button>
     </div>
   );
