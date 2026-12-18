@@ -6,8 +6,11 @@ export type StoreProductCard = components["schemas"]["StoreProductCard"];
 export type StoreProductDetail = components["schemas"]["StoreProductDetail"];
 export type StoreProductSort = components["schemas"]["StoreProductSort"];
 export type StoreVariantDto = components["schemas"]["StoreVariantDto"];
+export type VariantAttributeDto = components["schemas"]["VariantAttributeDto"];
 export type PagedResultOfStoreProductCard =
   components["schemas"]["PagedResultOfStoreProductCard"];
+export type PagedResultOfOrderSummaryDto =
+  components["schemas"]["PagedResultOfOrderSummaryDto"];
 
 export type CartDto = components["schemas"]["CartDto"];
 export type CartItemDto = components["schemas"]["CartItemDto"];
@@ -17,6 +20,18 @@ export type OrderDto = components["schemas"]["OrderDto"];
 export type OrderSummaryDto = components["schemas"]["OrderSummaryDto"];
 export type CheckoutPreviewDto = components["schemas"]["CheckoutPreviewDto"];
 export type PaymentMethod = components["schemas"]["PaymentMethod"];
+export type OrderStatus = components["schemas"]["OrderStatus"];
+export type AccessTokenResponse = components["schemas"]["AccessTokenResponse"];
+export type RegisterCustomerRequest =
+  components["schemas"]["RegisterCustomerRequest"];
+export type LoginRequest = components["schemas"]["LoginRequest"];
+export type ChangePasswordRequest =
+  components["schemas"]["ChangePasswordRequest"];
+export type UpdateCustomerProfileRequest =
+  components["schemas"]["UpdateCustomerProfileRequest"];
+export type SaveAddressRequest = components["schemas"]["SaveAddressRequest"];
+export type AddCartItemRequest = components["schemas"]["AddCartItemRequest"];
+export type CheckoutRequest = components["schemas"]["CheckoutRequest"];
 export type ProblemDetails = components["schemas"]["ProblemDetails"];
 
 export interface ApiProblem {

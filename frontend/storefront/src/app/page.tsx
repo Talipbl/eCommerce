@@ -1,9 +1,17 @@
 import Link from "next/link";
-import { getStoreCategories } from "@/lib/api/server-client";
+import { ProductCard } from "@/components/catalog/ProductCard";
+import { getStoreCategories, searchStoreProducts } from "@/lib/api/server-client";
 import { siteConfig } from "@/lib/config";
 
 export default async function HomePage() {
-  const categories = await getStoreCategories();
+  const [categories, newest] = await Promise.all([
+    getStoreCategories(),
+    searchStoreProducts({
+      inStock: false,
+      sort: "Newest",
+      page: 0,
+    }),
+  ]);
 
   return (
     <div className="space-y-12">
@@ -79,6 +87,27 @@ export default async function HomePage() {
           </div>
         )}
       </section>
+
+      {newest && newest.content.length > 0 ? (
+        <section className="space-y-4">
+          <div className="flex items-baseline justify-between gap-4">
+            <h2 className="text-xl font-semibold tracking-tight text-neutral-950">
+              Yeni ürünler
+            </h2>
+            <Link
+              href="/urunler"
+              className="text-sm font-medium text-neutral-700 hover:text-neutral-950 hover:underline"
+            >
+              Tümünü gör
+            </Link>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {newest.content.slice(0, 8).map((product) => (
+              <ProductCard key={product.id} product={product} />
+            ))}
+          </div>
+        </section>
+      ) : null}
     </div>
   );
 }
