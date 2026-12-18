@@ -1,6 +1,7 @@
 using ECommerce.Admin;
 using ECommerce.Application.Auth;
 using ECommerce.Application.Catalog;
+using ECommerce.Application.Common.Email;
 using ECommerce.Application.Customers;
 using ECommerce.Application.Dashboard;
 using ECommerce.Application.Marketplaces;
@@ -28,6 +29,7 @@ public static class DependencyInjection
 
         return services
             .AddAuth(configuration)
+            .AddEmail(configuration)
             .AddCatalog()
             .AddCustomers()
             .AddOrdering(configuration)
@@ -47,6 +49,13 @@ public static class DependencyInjection
         services.AddSingleton<IPasswordHasher<DefAdmin>, PasswordHasher<DefAdmin>>();
         services.AddSingleton<ITokenService, JwtTokenService>();
         services.AddScoped<IAuthService, AuthService>();
+        return services;
+    }
+
+    private static IServiceCollection AddEmail(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddOptions<EmailOptions>().Bind(configuration.GetSection(EmailOptions.SectionName));
+        services.TryAddSingleton<IEmailSender, SmtpEmailSender>();
         return services;
     }
 

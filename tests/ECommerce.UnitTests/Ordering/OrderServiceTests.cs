@@ -197,5 +197,22 @@ public sealed class OrderServiceTests : IAsyncLifetime
         (await _db.Context.ProductVariants.SingleAsync(Ct)).StockQuantity.ShouldBe(5);
     }
 
+    [Fact]
+    public async Task Marketplace_order_cannot_be_cancelled_locally_via_admin_api()
+    {
+        var order = Order.ImportMarketplaceOrder("TY3330000002", OrderChannel.Trendyol, "3330000002", "pf@trendyolmail.com", "Ali Veli",
+            new OrderAddress("Ali Veli", "0555", "İstanbul", "Kadıköy", "Moda", null),
+            [new OrderLineInput(_variantId, _product.Id, "Tişört", null, "BRK-1", null, 150m, 1, 20, ExternalLineId: 556)],
+            _clock.GetUtcNow().UtcDateTime, "Trendyol Express", "7330000000002");
+        await _db.AddAsync(order);
+
+        var result = await Management.CancelAsync(order.Id, "Yerel iptal denemesi", Ct);
+
+        result.Succeeded.ShouldBeFalse();
+        result.Error!.Kind.ShouldBe(ErrorKind.Validation);
+        (await _db.Context.Orders.SingleAsync(o => o.Id == order.Id, Ct)).Status.ShouldBe(OrderStatus.Confirmed);
+        (await _db.Context.ProductVariants.SingleAsync(Ct)).StockQuantity.ShouldBe(5);
+    }
+
     public ValueTask DisposeAsync() => _db.DisposeAsync();
 }

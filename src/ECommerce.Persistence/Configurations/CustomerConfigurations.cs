@@ -50,3 +50,15 @@ public class CustomerRefreshTokenConfiguration : IEntityTypeConfiguration<Custom
         entity.HasOne<Customer>().WithMany().HasForeignKey(e => e.CustomerId).OnDelete(DeleteBehavior.Cascade);
     }
 }
+
+public class CustomerPasswordResetTokenConfiguration : IEntityTypeConfiguration<CustomerPasswordResetToken>
+{
+    public void Configure(EntityTypeBuilder<CustomerPasswordResetToken> entity)
+    {
+        entity.ToTable("Customer_PasswordResetTokens", "dbo");
+        entity.HasKey(e => e.Id);
+        entity.Property(e => e.TokenHash).HasMaxLength(64).IsRequired();
+        entity.HasIndex(e => e.TokenHash).IsUnique();
+        entity.HasOne<Customer>().WithMany().HasForeignKey(e => e.CustomerId).OnDelete(DeleteBehavior.Cascade);
+    }
+}

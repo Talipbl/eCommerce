@@ -7,6 +7,7 @@ public class AuthOptions
     public int MaxFailedLoginAttempts { get; set; } = 5;
     public int LockoutMinutes { get; set; } = 15;
     public int RefreshTokenDays { get; set; } = 7;
+    public int PasswordResetTokenMinutes { get; set; } = 30;
 }
 
 public class JwtOptions

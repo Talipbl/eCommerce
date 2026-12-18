@@ -65,12 +65,17 @@ export function LoginForm() {
       >
         {pending ? "Giriş yapılıyor..." : "Giriş yap"}
       </button>
-      <p className="text-sm text-neutral-600">
-        Hesabınız yok mu?{" "}
-        <Link href="/kayit" className="font-medium text-neutral-950 underline">
-          Kayıt olun
+      <div className="flex items-center justify-between text-sm text-neutral-600">
+        <p>
+          Hesabınız yok mu?{" "}
+          <Link href="/kayit" className="font-medium text-neutral-950 underline">
+            Kayıt olun
+          </Link>
+        </p>
+        <Link href="/sifremi-unuttum" className="font-medium text-neutral-950 underline">
+          Şifremi unuttum
         </Link>
-      </p>
+      </div>
     </form>
   );
 }

@@ -85,6 +85,31 @@ public class CustomerAuthController(ICustomerAuthService auth) : ControllerBase
         return NoContent();
     }
 
+    [HttpPost("forgot-password")]
+    [AllowAnonymous]
+    [EnableRateLimiting(SecurityRegistration.AuthRateLimitPolicy)]
+    [ProducesResponseType<ForgotPasswordResponse>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> ForgotPassword(ForgotPasswordRequest request, CancellationToken cancellationToken)
+    {
+        await auth.RequestPasswordResetAsync(request, cancellationToken);
+        return Ok(new ForgotPasswordResponse("Eğer bu e-posta adresine kayıtlı bir hesap varsa, şifre sıfırlama bağlantısı gönderildi."));
+    }
+
+    [HttpPost("reset-password")]
+    [AllowAnonymous]
+    [EnableRateLimiting(SecurityRegistration.AuthRateLimitPolicy)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> ResetPassword(ResetPasswordRequest request, CancellationToken cancellationToken)
+    {
+        var result = await auth.ResetPasswordAsync(request, cancellationToken);
+        if (!result.Succeeded)
+            return this.ToActionResult(result, _ => NoContent());
+
+        DeleteCookie();
+        return NoContent();
+    }
+
     private IActionResult Issue(AuthTokens tokens)
     {
         AppendCookie(tokens);
@@ -107,3 +132,5 @@ public class CustomerAuthController(ICustomerAuthService auth) : ControllerBase
 
     private ObjectResult Unauthorized401(string title) => Problem(title: title, statusCode: StatusCodes.Status401Unauthorized);
 }
+
+public record ForgotPasswordResponse(string Message);

@@ -89,7 +89,12 @@ public class OrderManagementService(
     public async Task<Result<OrderDto>> CancelAsync(int id, string reason, CancellationToken cancellationToken = default)
     {
         var order = await FindAsync(id, cancellationToken);
-        return order is null ? NotFound() : await CancelCoreAsync(order, reason, cancellationToken);
+        if (order is null)
+            return NotFound();
+        if (order.Channel != OrderChannel.Web)
+            return Result<OrderDto>.Invalid("Pazaryeri siparişleri yerel API üzerinden iptal edilemez; iptal işlemi pazaryeri panelinden yapılmalıdır.");
+
+        return await CancelCoreAsync(order, reason, cancellationToken);
     }
 
     private async Task<Result<OrderDto>> CancelCoreAsync(Order order, string reason, CancellationToken cancellationToken)

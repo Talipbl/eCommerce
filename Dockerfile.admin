@@ -1,0 +1,30 @@
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+WORKDIR /src
+
+COPY Directory.Build.props .editorconfig ./
+COPY src/ECommerce.AdminPanel/ECommerce.AdminPanel.csproj src/ECommerce.AdminPanel/
+COPY src/ECommerce.API/openapi/ecommerce-api.json src/ECommerce.API/openapi/ecommerce-api.json
+RUN dotnet restore src/ECommerce.AdminPanel/ECommerce.AdminPanel.csproj
+
+COPY src/ECommerce.AdminPanel/ src/ECommerce.AdminPanel/
+RUN dotnet publish src/ECommerce.AdminPanel/ECommerce.AdminPanel.csproj -c Release -o /app/publish --no-restore /p:UseAppHost=false
+
+FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends curl \
+ && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+RUN mkdir -p /app/keys && chown "$APP_UID" /app/keys
+COPY --from=build /app/publish .
+
+USER $APP_UID
+ENV ASPNETCORE_HTTP_PORTS=8080 \
+    ASPNETCORE_FORWARDEDHEADERS_ENABLED=true \
+    DataProtection__KeysPath=/app/keys
+EXPOSE 8080
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
+  CMD curl -fsS http://localhost:8080/health/live || exit 1
+
+ENTRYPOINT ["dotnet", "ECommerce.AdminPanel.dll"]
