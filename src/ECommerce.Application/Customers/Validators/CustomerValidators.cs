@@ -25,3 +25,22 @@ public class UpdateCustomerProfileRequestValidator : AbstractValidator<UpdateCus
         RuleFor(x => x.Phone).MaximumLength(20);
     }
 }
+
+public class ForgotPasswordRequestValidator : AbstractValidator<ForgotPasswordRequest>
+{
+    public ForgotPasswordRequestValidator()
+    {
+        RuleFor(x => x.Email).NotEmpty().EmailAddress().MaximumLength(150);
+    }
+}
+
+public class ResetPasswordRequestValidator : AbstractValidator<ResetPasswordRequest>
+{
+    public ResetPasswordRequestValidator()
+    {
+        RuleFor(x => x.Token).NotEmpty().MaximumLength(256);
+        RuleFor(x => x.NewPassword).NotEmpty().MinimumLength(8).MaximumLength(128)
+            .Matches("[A-Za-zÇĞİÖŞÜçğıöşü]").WithMessage("Parola en az bir harf içermelidir.")
+            .Matches("[0-9]").WithMessage("Parola en az bir rakam içermelidir.");
+    }
+}

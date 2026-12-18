@@ -28,6 +28,10 @@ public abstract class AccountAuthService<TAccount, TToken>(
 
     protected IUnitOfWork UnitOfWork => unitOfWork;
 
+    protected ITokenService TokenService => tokenService;
+
+    protected AuthOptions Options => _options;
+
     protected abstract Expression<Func<TAccount, bool>> LoginEquals(string login);
 
     protected abstract Expression<Func<TToken, bool>> TokenHashEquals(string tokenHash);
@@ -140,7 +144,7 @@ public abstract class AccountAuthService<TAccount, TToken>(
             ? PasswordVerificationResult.Failed
             : passwordHasher.VerifyHashedPassword(account, account.PasswordHash, password);
 
-    private async Task RevokeAllAsync(int accountId, DateTime now, CancellationToken cancellationToken)
+    protected async Task RevokeAllAsync(int accountId, DateTime now, CancellationToken cancellationToken)
     {
         foreach (var token in await refreshTokens.ListAsync(ActiveTokensOf(accountId), cancellationToken))
             token.Revoke(now);
