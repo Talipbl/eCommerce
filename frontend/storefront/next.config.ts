@@ -11,11 +11,7 @@ const nextConfig: NextConfig = {
   },
   async rewrites() {
     // Production'da Caddy /api/* ve /media/* isteklerini doğrudan API'ye yönlendirir.
-    // Geliştirmede aynı origin davranışı (SameSite=Strict cookie dahil) için Next.js proxy'ler.
-    if (process.env.NODE_ENV !== "development") {
-      return [];
-    }
-
+    // Geliştirmede veya container'a doğrudan :3000'den erişildiğinde Next.js aynı origin'de proxy'ler.
     return [
       {
         source: "/api/:path*",

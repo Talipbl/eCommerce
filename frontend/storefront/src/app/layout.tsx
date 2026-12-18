@@ -7,21 +7,23 @@ import { getStoreCategories } from "@/lib/api/server-client";
 import { siteConfig } from "@/lib/config";
 import "./globals.css";
 
-export const metadata: Metadata = {
-  metadataBase: new URL(siteConfig.url),
-  title: {
-    default: siteConfig.name,
-    template: `%s | ${siteConfig.name}`,
-  },
-  description: siteConfig.description,
-  openGraph: {
-    type: "website",
-    locale: "tr_TR",
-    siteName: siteConfig.name,
-    title: siteConfig.name,
+export function generateMetadata(): Metadata {
+  return {
+    metadataBase: new URL(siteConfig.url),
+    title: {
+      default: siteConfig.name,
+      template: `%s | ${siteConfig.name}`,
+    },
     description: siteConfig.description,
-  },
-};
+    openGraph: {
+      type: "website",
+      locale: "tr_TR",
+      siteName: siteConfig.name,
+      title: siteConfig.name,
+      description: siteConfig.description,
+    },
+  };
+}
 
 export default async function RootLayout({
   children,

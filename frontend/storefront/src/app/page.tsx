@@ -3,6 +3,8 @@ import { ProductCard } from "@/components/catalog/ProductCard";
 import { getStoreCategories, searchStoreProducts } from "@/lib/api/server-client";
 import { siteConfig } from "@/lib/config";
 
+export const dynamic = "force-dynamic";
+
 export default async function HomePage() {
   const [categories, newest] = await Promise.all([
     getStoreCategories(),

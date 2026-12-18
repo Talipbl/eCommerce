@@ -3,9 +3,12 @@
 **/.vs/
 **/TestResults/
 **/media/
+**/node_modules/
+**/.next/
 .git/
 .github/
 .claude/
+.cursor/
 .env
 **/*.local.json
 **/secrets.json

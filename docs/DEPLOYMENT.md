@@ -3,17 +3,18 @@
 Bu doküman, API'nin temiz bir Linux sunucusunda (VPS) Docker ile yayınlanmasını anlatır. Yapı:
 
 ```
-İnternet ──443/80──▶ caddy (HTTPS, Let's Encrypt) ──▶ api:8080 ──▶ sqlserver:1433
-                                                       │               │
-                                                [volume: media]  [volume: sqlserver-data]
+İnternet ──443/80──▶ caddy (HTTPS, Let's Encrypt) ──▶ api (:3000 vitrin, :8080 API) ──▶ sqlserver:1433
+                                                         │                                    │
+                                                  [volume: media]                     [volume: sqlserver-data]
 migrator: API'den önce bir kez çalışır, migration'ları uygular ve kapanır.
 ```
 
 | Dosya | Görevi |
 |---|---|
-| `Dockerfile` | `runtime` (API) ve `migrator` (EF Core migration bundle) image'ları |
-| `docker-compose.yml` | Yayın ortamı: sqlserver, migrator, api, caddy |
-| `docker/Caddyfile` | Reverse proxy ve HTTPS |
+| `Dockerfile` | `runtime` (API + Next.js vitrin aynı container'da) ve `migrator` (EF Core migration bundle) image'ları |
+| `docker-compose.yml` | Yayın ortamı: sqlserver, migrator, api (API + vitrin), caddy |
+| `docker/Caddyfile` | Reverse proxy ve HTTPS (`/api/*`, `/media/*`, `/health/*` → `:8080`, diğerleri → `:3000`) |
+| `docker/entrypoint.sh` | Container içinde API ve vitrin süreçlerini birlikte başlatır ve yönetir |
 | `docker/backup.sh`, `docker/restore.sh` | Veritabanı + görsel yedeği ve geri yükleme |
 | `.env` (git'te yok) | Gizli bilgiler ve ortam ayarları; şablon `.env.example` |
 
