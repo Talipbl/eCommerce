@@ -33,7 +33,7 @@ COPY --from=migrations-build /app/efbundle .
 USER $APP_UID
 ENTRYPOINT ["./efbundle"]
 
-# Vitrin derleme aşaması: Next.js standalone çıktısı (Debian 11 glibc 2.31 → Ubuntu 22.04/24.04 uyumlu)
+# Vitrin derleme aşaması: Next.js standalone çıktısı
 FROM node:22-bullseye-slim AS storefront-build
 WORKDIR /storefront
 
@@ -46,41 +46,26 @@ ENV NEXT_TELEMETRY_DISABLED=1 \
     API_INTERNAL_URL=http://127.0.0.1:8080
 RUN npm run build
 
-# API + Vitrin çalışma aşaması (harici SQL Server ile)
+# API çalışma aşaması
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
 RUN apt-get update \
  && apt-get install -y --no-install-recommends curl \
  && rm -rf /var/lib/apt/lists/*
 
-COPY --from=storefront-build /usr/local/bin/node /usr/local/bin/node
-
 WORKDIR /app
-RUN mkdir -p /app/media /app/storefront/.next/cache \
- && chown -R "$APP_UID:$APP_UID" /app/media /app/storefront
-
+RUN mkdir -p /app/media && chown "$APP_UID" /app/media
 COPY --from=build /app/publish .
-COPY --from=storefront-build --chown=$APP_UID:$APP_UID /storefront/.next/standalone /app/storefront
-COPY --from=storefront-build --chown=$APP_UID:$APP_UID /storefront/.next/static /app/storefront/.next/static
-COPY --from=storefront-build --chown=$APP_UID:$APP_UID /storefront/public /app/storefront/public
-COPY docker/entrypoint.sh /app/entrypoint.sh
-RUN sed -i 's/\r$//' /app/entrypoint.sh && chmod 755 /app/entrypoint.sh
 
 USER $APP_UID
-ENV ASPNETCORE_HTTP_PORTS=8080 \
-    NODE_ENV=production \
-    HOSTNAME=0.0.0.0 \
-    PORT=3000 \
-    STOREFRONT_PORT=3000 \
-    API_INTERNAL_URL=http://127.0.0.1:8080 \
-    NEXT_TELEMETRY_DISABLED=1
-EXPOSE 8080 3000
+ENV ASPNETCORE_HTTP_PORTS=8080
+EXPOSE 8080
 
-HEALTHCHECK --interval=30s --timeout=5s --start-period=25s --retries=3 \
-  CMD curl -fsS http://127.0.0.1:8080/health/live && curl -fsS http://127.0.0.1:3000/healthz || exit 1
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
+  CMD curl -fsS http://localhost:8080/health/live || exit 1
 
-ENTRYPOINT ["/app/entrypoint.sh"]
+ENTRYPOINT ["dotnet", "ECommerce.API.dll"]
 
-# Tek container (varsayılan): SQL Server + Migration + ASP.NET API + Next.js Vitrin
+# Tek container (isteğe bağlı yerel kurulum): SQL Server + Migration + ASP.NET API + Next.js Vitrin
 FROM mcr.microsoft.com/mssql/server:2022-latest AS allinone
 USER root
 

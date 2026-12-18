@@ -948,6 +948,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/customer/auth/forgot-password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["CustomerAuth_ForgotPassword"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/customer/auth/reset-password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["CustomerAuth_ResetPassword"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/catalog/brands": {
         parameters: {
             query?: never;
@@ -1629,6 +1661,12 @@ export interface components {
             /** Format: int32 */
             orderStatus: number;
         };
+        ForgotPasswordRequest: {
+            email: string;
+        };
+        ForgotPasswordResponse: {
+            message: string;
+        };
         InvoicePackageRequest: {
             lines: components["schemas"]["PackageLine"][];
             invoiceNumber: string;
@@ -2024,6 +2062,10 @@ export interface components {
         RequeuedCountResponse: {
             /** Format: int32 */
             requeued: number;
+        };
+        ResetPasswordRequest: {
+            token: string;
+            newPassword: string;
         };
         RevenueDto: {
             /** Format: date-time */
@@ -4127,6 +4169,69 @@ export interface operations {
                 "application/json": components["schemas"]["ChangePasswordRequest"];
                 "text/json": components["schemas"]["ChangePasswordRequest"];
                 "application/*+json": components["schemas"]["ChangePasswordRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": components["schemas"]["ProblemDetails"];
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "text/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    CustomerAuth_ForgotPassword: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ForgotPasswordRequest"];
+                "text/json": components["schemas"]["ForgotPasswordRequest"];
+                "application/*+json": components["schemas"]["ForgotPasswordRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": components["schemas"]["ForgotPasswordResponse"];
+                    "application/json": components["schemas"]["ForgotPasswordResponse"];
+                    "text/json": components["schemas"]["ForgotPasswordResponse"];
+                };
+            };
+        };
+    };
+    CustomerAuth_ResetPassword: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResetPasswordRequest"];
+                "text/json": components["schemas"]["ResetPasswordRequest"];
+                "application/*+json": components["schemas"]["ResetPasswordRequest"];
             };
         };
         responses: {

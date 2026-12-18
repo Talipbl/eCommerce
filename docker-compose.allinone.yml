@@ -1,0 +1,43 @@
+# Tek container kurulumu: SQL Server + Migration + ASP.NET API + Next.js Vitrin
+name: ecommerce-allinone
+
+services:
+  app:
+    build:
+      context: .
+      target: allinone
+    image: ecommerce-allinone:latest
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+      - "8080:8080"
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: ${MSSQL_PID:-Express}
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:?MSSQL_SA_PASSWORD .env dosyasında tanımlanmalı}
+      ASPNETCORE_ENVIRONMENT: Production
+      Jwt__SigningKey: ${JWT_SIGNING_KEY:?JWT_SIGNING_KEY .env dosyasında tanımlanmalı}
+      Trendyol__SellerId: ${TRENDYOL_SELLER_ID:-1}
+      Trendyol__ApiKey: ${TRENDYOL_API_KEY:-local}
+      Trendyol__ApiSecret: ${TRENDYOL_API_SECRET:-local}
+      Trendyol__BaseUrl: ${TRENDYOL_BASE_URL:-https://apigw.trendyol.com}
+      Trendyol__BatchPolling__Enabled: ${TRENDYOL_JOBS_ENABLED:-false}
+      Trendyol__InventorySync__Enabled: ${TRENDYOL_JOBS_ENABLED:-false}
+      Trendyol__OrderImport__Enabled: ${TRENDYOL_JOBS_ENABLED:-false}
+      Trendyol__OrderStatusSync__Enabled: ${TRENDYOL_JOBS_ENABLED:-false}
+      Seed__Admin__UserName: ${SEED_ADMIN_USERNAME:-}
+      Seed__Admin__Password: ${SEED_ADMIN_PASSWORD:-}
+      Seed__Admin__Email: ${SEED_ADMIN_EMAIL:-}
+      Checkout__BankTransfer__BankName: ${BANK_NAME:-}
+      Checkout__BankTransfer__AccountHolder: ${BANK_ACCOUNT_HOLDER:-}
+      Checkout__BankTransfer__Iban: ${BANK_IBAN:-}
+      Media__PublicBaseUrl: ${SITE_URL:-http://localhost:3000}
+      SITE_URL: ${SITE_URL:-http://localhost:3000}
+      SITE_NAME: ${SITE_NAME:-ECommerce}
+    volumes:
+      - sqlserver-data:/var/opt/mssql
+      - media:/app/media
+
+volumes:
+  sqlserver-data:
+  media:

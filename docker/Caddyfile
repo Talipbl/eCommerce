@@ -15,6 +15,11 @@
 	}
 
 	handle {
-		reverse_proxy api:3000
+		reverse_proxy storefront:3000
 	}
+}
+
+{$ADMIN_DOMAIN} {
+	encode zstd gzip
+	reverse_proxy admin:8080
 }

@@ -12,6 +12,10 @@ public class AdminSeedHostedService(IServiceScopeFactory scopeFactory, IConfigur
 {
     public async Task StartAsync(CancellationToken cancellationToken)
     {
+        // Derleme zamanı OpenAPI üretimi uygulamayı kısa süre ayağa kaldırır; bu sırada veritabanına bağlanılmaz.
+        if (System.Reflection.Assembly.GetEntryAssembly()?.GetName().Name == "GetDocument.Insider")
+            return;
+
         var options = configuration.GetSection(AdminSeedOptions.SectionName).Get<AdminSeedOptions>();
         if (options is null || !options.IsConfigured)
             return;

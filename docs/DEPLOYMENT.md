@@ -3,22 +3,25 @@
 Bu doküman, API'nin temiz bir Linux sunucusunda (VPS) Docker ile yayınlanmasını anlatır. Yapı:
 
 ```
-İnternet ──443/80──▶ caddy (HTTPS, Let's Encrypt) ──▶ api (:3000 vitrin, :8080 API) ──▶ sqlserver:1433
-                                                         │                                    │
-                                                  [volume: media]                     [volume: sqlserver-data]
+İnternet ──443/80──▶ caddy ──▶ storefront:3000          (DOMAIN)
+                         ├──▶ api:8080                  (DOMAIN /api/*, /media/*, /health/*)
+                         └──▶ admin:8080                (ADMIN_DOMAIN)
+api ──▶ sqlserver:1433
 migrator: API'den önce bir kez çalışır, migration'ları uygular ve kapanır.
 ```
 
 | Dosya | Görevi |
 |---|---|
-| `Dockerfile` | `runtime` (API + Next.js vitrin aynı container'da) ve `migrator` (EF Core migration bundle) image'ları |
-| `docker-compose.yml` | Yayın ortamı: sqlserver, migrator, api (API + vitrin), caddy |
-| `docker/Caddyfile` | Reverse proxy ve HTTPS (`/api/*`, `/media/*`, `/health/*` → `:8080`, diğerleri → `:3000`) |
-| `docker/entrypoint.sh` | Container içinde API ve vitrin süreçlerini birlikte başlatır ve yönetir |
+| `Dockerfile` | `runtime` (API), `migrator` (EF Core migration bundle) ve isteğe bağlı `allinone` image'ları |
+| `Dockerfile.admin` | Yönetim paneli image'ı |
+| `frontend/storefront/Dockerfile` | Next.js vitrin image'ı |
+| `docker-compose.yml` | Yayın ortamı: sqlserver, migrator, api, storefront, admin, caddy |
+| `docker-compose.allinone.yml` | Yerel tek container kurulumu |
+| `docker/Caddyfile` | `DOMAIN` → vitrin; `/api/*`, `/media/*`, `/health/*` → API; `ADMIN_DOMAIN` → panel |
 | `docker/backup.sh`, `docker/restore.sh` | Veritabanı + görsel yedeği ve geri yükleme |
 | `.env` (git'te yok) | Gizli bilgiler ve ortam ayarları; şablon `.env.example` |
 
-Image'lar CI'da üretilir (`.github/workflows/ci.yml`): `master`'a her push'ta `ghcr.io/talipbl/ecommerce-api` ve `ecommerce-migrator` için `latest` + `sha-<commit>`, `v1.2.0` gibi bir etikette `1.2.0` + `1.2` etiketleri.
+CI (`.github/workflows/ci.yml`) yalnızca `dotnet clean`, `dotnet restore`, `dotnet build` ile vitrinde `npm ci`, `npm run lint` ve `npm run build` çalıştırır. Image'lar sunucuda `docker compose up -d --build` ile üretilir.
 
 ---
 
@@ -59,7 +62,8 @@ chmod 600 .env
 
 | Değişken | Not |
 |---|---|
-| `DOMAIN` | `api.ornek.com` |
+| `DOMAIN` | `ornek.com` |
+| `ADMIN_DOMAIN` | `admin.ornek.com` |
 | `MSSQL_SA_PASSWORD` | Yeni ve güçlü bir parola |
 | `JWT_SIGNING_KEY` | **Sunucuda yeniden üretin:** `openssl rand -base64 48` |
 | `TRENDYOL_*` | Prod bilgileri; Stage için `TRENDYOL_BASE_URL=https://stageapigw.trendyol.com` (bkz. §8) |
@@ -82,7 +86,7 @@ docker compose up -d --no-build
 docker compose ps -a
 ```
 
-Beklenen: `migrator` → `Exited (0)`, `sqlserver` ve `api` → `healthy`, `caddy` → `Up`.
+Beklenen: `migrator` → `Exited (0)`, `sqlserver`, `api`, `storefront` ve `admin` → `healthy`, `caddy` → `Up`.
 
 ```bash
 curl -i https://api.ornek.com/health/ready     # 200 Healthy
@@ -156,9 +160,10 @@ Prod'a geçerken `TRENDYOL_BASE_URL` satırını boşaltın (varsayılan Prod) v
 ## 9. Yerelde yayın ortamını denemek
 
 ```bash
-cp .env.example .env    # DOMAIN=localhost
+cp .env.example .env    # DOMAIN=localhost ADMIN_DOMAIN=admin.localhost
 docker compose up -d --build
 curl -k https://localhost/health/ready
+curl -k https://admin.localhost/health/live
 ```
 
 `localhost` için Caddy kendi yerel sertifikasını üretir (`-k` bu yüzden). Geliştirme için yalnızca SQL Server gerekiyorsa `docker-compose.dev.yml` kullanılmaya devam eder; iki ortam ayrı compose projeleridir (`ecommerce` / `ecommerce-prod`).
