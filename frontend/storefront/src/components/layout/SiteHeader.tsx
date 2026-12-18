@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { StoreCategoryDto } from "@/lib/api/types";
 import { siteConfig } from "@/lib/config";
 import { CategoryNav } from "./CategoryNav";
+import { HeaderAccountLink } from "./HeaderAccountLink";
 import { SearchBar } from "./SearchBar";
 
 interface SiteHeaderProps {
@@ -26,12 +27,7 @@ export function SiteHeader({ categories }: SiteHeaderProps) {
         </div>
 
         <div className="order-2 flex items-center gap-3 md:order-3">
-          <Link
-            href="/hesap"
-            className="rounded-lg border border-neutral-200 px-3 py-1.5 text-sm font-medium text-neutral-800 transition-colors hover:border-neutral-400 hover:bg-neutral-50"
-          >
-            Hesabım
-          </Link>
+          <HeaderAccountLink />
           <Link
             href="/sepet"
             className="rounded-lg bg-neutral-900 px-3.5 py-1.5 text-sm font-medium text-white transition-colors hover:bg-neutral-700"
