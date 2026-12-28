@@ -1,0 +1,95 @@
+# GitHub Actions / yerel E2E yığını. Caddy ve yönetim paneli yoktur.
+# Kullanım: docker compose -f docker-compose.ci.yml up --build --wait
+name: ecommerce-ci
+
+x-db-connection: &db-connection "Server=sqlserver,1433;Database=ECommerce;User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=True"
+
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: ${MSSQL_PID:-Express}
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:?MSSQL_SA_PASSWORD tanımlanmalı}
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -C -Q \"SELECT 1\" || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 40s
+
+  migrator:
+    build:
+      context: .
+      target: migrator
+    restart: "no"
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+    environment:
+      ECOMMERCE_CONNECTION: *db-connection
+
+  api:
+    build:
+      context: .
+      target: runtime
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+      migrator:
+        condition: service_completed_successfully
+    ports:
+      - "8080:8080"
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ConnectionStrings__ECommerce: *db-connection
+      Jwt__SigningKey: ${JWT_SIGNING_KEY:?JWT_SIGNING_KEY tanımlanmalı}
+      Trendyol__SellerId: ${TRENDYOL_SELLER_ID:-1}
+      Trendyol__ApiKey: ${TRENDYOL_API_KEY:-local}
+      Trendyol__ApiSecret: ${TRENDYOL_API_SECRET:-local}
+      Trendyol__BaseUrl: ${TRENDYOL_BASE_URL:-https://apigw.trendyol.com}
+      Trendyol__BatchPolling__Enabled: "false"
+      Trendyol__InventorySync__Enabled: "false"
+      Trendyol__OrderImport__Enabled: "false"
+      Trendyol__OrderStatusSync__Enabled: "false"
+      Seed__Admin__UserName: ${SEED_ADMIN_USERNAME:?SEED_ADMIN_USERNAME tanımlanmalı}
+      Seed__Admin__Password: ${SEED_ADMIN_PASSWORD:?SEED_ADMIN_PASSWORD tanımlanmalı}
+      Seed__Admin__Email: ${SEED_ADMIN_EMAIL:-e2e-admin@example.com}
+      Checkout__BankTransfer__BankName: ${BANK_NAME:-E2E Bank}
+      Checkout__BankTransfer__AccountHolder: ${BANK_ACCOUNT_HOLDER:-E2E Magaza}
+      Checkout__BankTransfer__Iban: ${BANK_IBAN:-TR000000000000000000000000}
+      RateLimiting__Auth__PermitLimit: ${AUTH_RATE_LIMIT:-1000}
+      RateLimiting__Auth__WindowSeconds: "60"
+      Media__PublicBaseUrl: http://localhost:3000
+      Email__Provider: Log
+      Email__StorefrontBaseUrl: http://localhost:3000
+    volumes:
+      - media:/app/media
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8080/health/live"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 25s
+
+  storefront:
+    build:
+      context: ./frontend/storefront
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "3000:3000"
+    environment:
+      API_INTERNAL_URL: http://api:8080
+      SITE_URL: http://localhost:3000
+      SITE_NAME: ${SITE_NAME:-ECommerce}
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
+volumes:
+  media:
