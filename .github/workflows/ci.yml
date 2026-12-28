@@ -52,3 +52,62 @@ jobs:
 
       - name: Build
         run: npm run build
+
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      MSSQL_SA_PASSWORD: E2eSql_Passw0rd!
+      JWT_SIGNING_KEY: e2e-ci-jwt-signing-key-32bytes!!
+      SEED_ADMIN_USERNAME: admin
+      SEED_ADMIN_PASSWORD: E2eAdmin123!
+      SEED_ADMIN_EMAIL: e2e-admin@example.com
+      E2E_ADMIN_USERNAME: admin
+      E2E_ADMIN_PASSWORD: E2eAdmin123!
+      E2E_API_URL: http://localhost:8080
+      E2E_BASE_URL: http://localhost:3000
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Start CI stack
+        run: docker compose -f docker-compose.ci.yml up --build --wait
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/storefront/package-lock.json
+
+      - name: Install storefront dependencies
+        working-directory: frontend/storefront
+        run: npm ci
+
+      - name: Install Playwright Chromium
+        working-directory: frontend/storefront
+        run: npx playwright install --with-deps chromium
+
+      - name: Run Playwright tests
+        working-directory: frontend/storefront
+        run: npx playwright test
+
+      - name: Upload Playwright report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: frontend/storefront/playwright-report
+          retention-days: 7
+
+      - name: Upload Playwright traces
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-traces
+          path: frontend/storefront/test-results
+          retention-days: 7
+
+      - name: Stop CI stack
+        if: always()
+        run: docker compose -f docker-compose.ci.yml down -v
+

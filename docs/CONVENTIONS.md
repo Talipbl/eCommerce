@@ -64,3 +64,4 @@ Infrastructure/Api|Auth|Security namespace: ECommerce.AdminPanel.Infrastructure
 
 - `tests/ECommerce.UnitTests` klasörleri Application özelliklerini aynalar (`Marketplaces/Trendyol/TrendyolOrderServiceTests.cs`).
 - Entegrasyon testleri uç gruplarına göre düz durur (`CatalogEndpointsTests.cs`).
+- Vitrin tarayıcı testleri `frontend/storefront/e2e` altındadır. Yerelde SQL (`docker compose -f docker-compose.dev.yml up -d`), API (`localhost:5180`) ve gerekirse vitrin ayaktayken `frontend/storefront` içinde `npm run test:e2e` çalışır. Katalog seed için `E2E_ADMIN_USERNAME` ve `E2E_ADMIN_PASSWORD` gerekir. CI yığını `docker-compose.ci.yml` ile ayağa kalkar; GitHub Actions `e2e` job'u bu yığına karşı Chromium testlerini koşar.
